@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#121212">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Yara Tera Dosing Calc</title>
+  <style>
+    :root {
+      --bg: #121212;
+      --surface: #1e1e1e;
+      --surface-2: #262626;
+      --border: #333333;
+      --text: #f2f2f2;
+      --text-muted: #9e9e9e;
+      --accent: #4caf50;
+      --c-base: #607d8b;
+      --c-brown: #4caf50;
+      --c-calcinit: #29b6f6;
+      --c-mag: #ab47bc;
+      --c-cacl: #ffa726;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: calc(14px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom)) 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app-container {
+      max-width: 440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 2px;
+      gap: 8px;
+    }
+
+    .title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .save-status {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      transition: color 0.25s ease;
+    }
+
+    .save-status.saved {
+      color: var(--accent);
+    }
+
+    .wake-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .wake-btn.active {
+      background: rgba(76, 175, 80, 0.15);
+      border-color: var(--accent);
+      color: #a5d6a7;
+    }
+
+    .wake-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #666;
+    }
+
+    .wake-btn.active .wake-dot {
+      background: var(--accent);
+      box-shadow: 0 0 6px var(--accent);
+    }
+
+    /* Flowering Cycle Length Selector (8–12 Weeks / 56–84 Days) */
+    .cycle-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .cycle-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      white-space: nowrap;
+    }
+
+    .cycle-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .cycle-summary {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #a5d6a7;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cycle-pills {
+      display: flex;
+      gap: 5px;
+    }
+
+    .cycle-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      background: var(--surface-2);
+      border: 1px solid #383838;
+      color: var(--text-muted);
+      padding: 4px 6px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      line-height: 1.15;
+    }
+
+    .cycle-btn .c-wk {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .cycle-btn .c-days {
+      font-size: 0.62rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .cycle-btn.active {
+      background: rgba(76, 175, 80, 0.18);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .cycle-btn.active .c-wk {
+      color: var(--accent);
+    }
+
+    .cycle-btn.active .c-days {
+      color: #a5d6a7;
+    }
+
+    /* 1. Scrollable Week Timeline */
+    .week-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .week-strip::-webkit-scrollbar { display: none; }
+
+    .week-pill {
+      flex: 0 0 auto;
+      min-width: 78px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .week-pill.active {
+      background: rgba(76, 175, 80, 0.16);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .week-pill .w-num {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .week-pill.active .w-num { color: var(--accent); }
+
+    .week-pill .w-phase {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .week-pill .w-ratio {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #cfd8dc;
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    /* Top Inputs */
+    .row-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid #3c3c3c;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 700;
+      outline: none;
+    }
+    input[type="number"]:focus { border-color: var(--accent); }
+
+    /* Slider + Suggested EC + Live EC Breakdown Bar */
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 6px;
+    }
+
+    .slider-title-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .suggested-ec-btn {
+      background: rgba(76, 175, 80, 0.14);
+      border: 1px solid rgba(76, 175, 80, 0.45);
+      color: #a5d6a7;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+      letter-spacing: 0.02em;
+    }
+    .suggested-ec-btn:active {
+      background: rgba(76, 175, 80, 0.28);
+    }
+
+    .ec-readout {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 30px;
+      background: transparent;
+      -webkit-appearance: none;
+      appearance: none;
+      margin: 0;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      background: #333;
+      border-radius: 4px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 26px;
+      width: 26px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-top: -9px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+    }
+    input[type="range"]:disabled { opacity: 0.35; }
+
+    .ec-bar-wrap {
+      margin-top: 8px;
+    }
+
+    .ec-bar {
+      height: 8px;
+      width: 100%;
+      background: #2c2c2c;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .ec-seg {
+      height: 100%;
+      transition: width 0.2s ease;
+    }
+
+    .ec-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      margin-top: 7px;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    .leg-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .warning-banner {
+      display: none;
+      background: rgba(255, 167, 38, 0.14);
+      border: 1px solid rgba(255, 167, 38, 0.45);
+      color: #ffcc80;
+      font-size: 0.78rem;
+      padding: 7px 10px;
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+
+    /* 2x2 Visual Measuring Cylinder Cards */
+    .dose-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .dose-card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      overflow: hidden;
+      min-height: 86px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .cylinder-fill {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 0%;
+      opacity: 0.16;
+      transition: height 0.25s ease;
+      pointer-events: none;
+    }
+
+    .dose-top {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .dose-name {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #e0e0e0;
+    }
+
+    .dose-rate {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dose-val {
+      position: relative;
+      z-index: 1;
+      font-size: 1.45rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin-top: 8px;
+    }
+
+    .dose-card.inactive .dose-val { color: #555 !important; }
+
+    /* Target pH Spectrum Gauge */
+    .ph-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ph-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ph-title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .ph-val {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #a5d6a7;
+    }
+
+    .ph-track {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ef5350 0%, #ffa726 25%, #66bb6a 50%, #26c6da 75%, #42a5f5 100%);
+    }
+
+    .ph-window {
+      position: absolute;
+      top: -3px;
+      height: 16px;
+      background: rgba(255, 255, 255, 0.28);
+      border: 2px solid #ffffff;
+      border-radius: 6px;
+      transition: left 0.25s ease, width 0.25s ease;
+    }
+
+    .ph-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Interactive Mixing Stepper Checklist */
+    .stepper-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .stepper-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #e0e0e0;
+    }
+
+    .reset-btn {
+      background: transparent;
+      border: 1px solid #3c3c3c;
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid #333;
+      border-radius: 9px;
+      padding: 9px 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .step-item.done {
+      opacity: 0.45;
+      border-color: #2a2a2a;
+    }
+
+    .step-item.skipped {
+      display: none;
+    }
+
+    .step-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid #555;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 800;
+      flex-shrink: 0;
+      color: transparent;
+    }
+
+    .step-item.done .step-check {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #121212;
+    }
+
+    .step-text {
+      flex: 1;
+      font-size: 0.82rem;
+      line-height: 1.3;
+    }
+
+    .step-dose {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .last-badge {
+      display: inline-block;
+      background: rgba(255, 167, 38, 0.2);
+      color: #ffb74d;
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <header>
+    <div class="title-wrap">
+      <h1>Yara Tera Dosing Calc</h1>
+      <span class="save-status" id="saveStatus">Auto-save ready</span>
+    </div>
+    <button type="button" class="wake-btn" id="wakeBtn">
+      <span class="wake-dot"></span>
+      <span id="wakeLabel">Screen Awake: Off</span>
+    </button>
+  </header>
+
+  <!-- Flowering Cycle Selector (8–12 Weeks / 56–84 Days) -->
+  <div class="cycle-bar">
+    <div class="cycle-info">
+      <span class="cycle-label">Cycle Length</span>
+      <span class="cycle-summary" id="cycleSummary">10 Weeks · 70 Days</span>
+    </div>
+    <div class="cycle-pills" id="cyclePills"></div>
+  </div>
+
+  <!-- 1. Scrollable Week Timeline -->
+  <div class="week-strip" id="weekStrip"></div>
+
+  <!-- 2. Inputs & Live EC Breakdown -->
+  <div class="card">
+    <div class="row-inputs">
+      <div>
+        <label for="reservoir">Reservoir (Litres)</label>
+        <input type="number" id="reservoir" value="100" min="1" step="1" inputmode="decimal">
+      </div>
+      <div>
+        <label for="baseEc">Starting Water EC</label>
+        <input type="number" id="baseEc" value="0.0" min="0" max="1.5" step="0.05" inputmode="decimal">
+      </div>
+    </div>
+
+    <div class="slider-header">
+      <div class="slider-title-group">
+        <label for="ecSlider" style="margin:0;">Target EC</label>
+        <button type="button" class="suggested-ec-btn" id="suggestedEcBtn" title="Tap to reset slider to suggested EC">Chart: 1.6 – 1.8 EC</button>
+      </div>
+      <span class="ec-readout" id="ecDisplay">1.6 EC</span>
+    </div>
+    <input type="range" id="ecSlider" min="0.4" max="2.8" step="0.1" value="1.6">
+
+    <div class="ec-bar-wrap">
+      <div class="ec-bar">
+        <div class="ec-seg" id="segBase" style="background: var(--c-base); width: 0%;"></div>
+        <div class="ec-seg" id="segBrown" style="background: var(--c-brown); width: 45%;"></div>
+        <div class="ec-seg" id="segCalcinit" style="background: var(--c-calcinit); width: 48%;"></div>
+        <div class="ec-seg" id="segMag" style="background: var(--c-mag); width: 7%;"></div>
+        <div class="ec-seg" id="segCacl" style="background: var(--c-cacl); width: 0%;"></div>
+      </div>
+      <div class="ec-legend">
+        <span class="leg-item"><i class="dot" style="background:var(--c-base)"></i>Base</span>
+        <span class="leg-item"><i class="dot" style="background:var(--c-brown)"></i>Kristalon</span>
+        <span class="leg-item"><i class="dot" style="background:var(--c-calcinit)"></i>Calcinit</span>
+        <span class="leg-item"><i class="dot" style="background:var(--c-mag)"></i>Mag. Sulphate</span>
+        <span class="leg-item"><i class="dot" style="background:var(--c-cacl)"></i>Cal. Chloride</span>
+      </div>
+    </div>
+
+    <div class="warning-banner" id="ecWarning">
+      Starting Water EC is at or above Target EC. Stock doses set to 0 mL.
+    </div>
+  </div>
+
+  <!-- 3. Visual Measuring Cylinder Cards -->
+  <div class="dose-grid">
+    <div class="dose-card" id="cardBrown">
+      <div class="cylinder-fill" id="fillBrown" style="background: var(--c-brown);"></div>
+      <div class="dose-top">
+        <span class="dose-name">Kristalon Brown</span>
+        <span class="dose-rate" id="rateBrown">6.25 mL/L</span>
+      </div>
+      <div class="dose-val" id="outBrown" style="color: var(--c-brown);">625 mL</div>
+    </div>
+
+    <div class="dose-card" id="cardCalcinit">
+      <div class="cylinder-fill" id="fillCalcinit" style="background: var(--c-calcinit);"></div>
+      <div class="dose-top">
+        <span class="dose-name">Calcinit</span>
+        <span class="dose-rate" id="rateCalcinit">6.25 mL/L</span>
+      </div>
+      <div class="dose-val" id="outCalcinit" style="color: var(--c-calcinit);">625 mL</div>
+    </div>
+
+    <div class="dose-card" id="cardMag">
+      <div class="cylinder-fill" id="fillMag" style="background: var(--c-mag);"></div>
+      <div class="dose-top">
+        <span class="dose-name">Mag. Sulphate</span>
+        <span class="dose-rate" id="rateMag">0.95 mL/L</span>
+      </div>
+      <div class="dose-val" id="outMag" style="color: var(--c-mag);">95 mL</div>
+    </div>
+
+    <div class="dose-card inactive" id="cardCacl">
+      <div class="cylinder-fill" id="fillCacl" style="background: var(--c-cacl);"></div>
+      <div class="dose-top">
+        <span class="dose-name">Cal. Chloride</span>
+        <span class="dose-rate" id="rateCacl">0.00 mL/L</span>
+      </div>
+      <div class="dose-val" id="outCacl" style="color: var(--c-cacl);">0 mL</div>
+    </div>
+  </div>
+
+  <!-- 4. Target pH Spectrum Gauge -->
+  <div class="card ph-card">
+    <div class="ph-header">
+      <span class="ph-title">Target Reservoir pH</span>
+      <span class="ph-val" id="outPh">5.8 – 6.0</span>
+    </div>
+    <div class="ph-track">
+      <div class="ph-window" id="phWindow" style="left: 30%; width: 20%;"></div>
+    </div>
+    <div class="ph-ticks">
+      <span>5.5</span>
+      <span>5.8</span>
+      <span>6.0</span>
+      <span>6.2</span>
+      <span>6.5</span>
+    </div>
+  </div>
+
+  <!-- 5. Interactive Mixing Stepper Checklist -->
+  <div class="card">
+    <div class="stepper-header">
+      <span class="stepper-title">Mixing Sequence (Tap to Check)</span>
+      <button type="button" class="reset-btn" id="resetStepsBtn">Reset Steps</button>
+    </div>
+    <div class="step-list" id="stepList">
+      <div class="step-item" data-step="0">
+        <div class="step-check">✓</div>
+        <div class="step-text">Fill tank with pure RO water first</div>
+        <div class="step-dose" id="stepWater">100 L</div>
+      </div>
+      <div class="step-item" data-step="1" id="stepRowBrown">
+        <div class="step-check">✓</div>
+        <div class="step-text">Add <strong>Kristalon Brown</strong> &amp; stir</div>
+        <div class="step-dose" id="stepBrown">625 mL</div>
+      </div>
+      <div class="step-item" data-step="2" id="stepRowMag">
+        <div class="step-check">✓</div>
+        <div class="step-text">Add <strong>Mag. Sulphate</strong> &amp; stir</div>
+        <div class="step-dose" id="stepMag">95 mL</div>
+      </div>
+      <div class="step-item skipped" data-step="3" id="stepRowCacl">
+        <div class="step-check">✓</div>
+        <div class="step-text">Add <strong>Cal. Chloride</strong> &amp; stir</div>
+        <div class="step-dose" id="stepCacl">0 mL</div>
+      </div>
+      <div class="step-item" data-step="4" id="stepRowCalcinit">
+        <div class="step-check">✓</div>
+        <div class="step-text">Add <strong>YaraTera Calcinit</strong> <span class="last-badge">LAST</span></div>
+        <div class="step-dose" id="stepCalcinit">625 mL</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = "yaraTeraDosingState_v4";
+
+  const BASE_SCHEDULE = [
+    { w: "W1",  phase: "Stretch", ratio: "1 : 1",     defaultEc: 1.6, refEc: 1.6, targetRange: "1.6 – 1.8 EC", ph: "5.8 – 6.0", phLeft: 30, phWidth: 20, base100L: { brown: 625,  calcinit: 625, mag: 95,  calChl: 0   } },
+    { w: "W2",  phase: "Stretch", ratio: "1.1 : 1.1", defaultEc: 1.8, refEc: 1.8, targetRange: "1.8 – 2.0 EC", ph: "5.8 – 6.0", phLeft: 30, phWidth: 20, base100L: { brown: 700,  calcinit: 700, mag: 95,  calChl: 0   } },
+    { w: "W3",  phase: "Bud Set", ratio: "1.2 : 1",   defaultEc: 2.0, refEc: 2.0, targetRange: "2.0 EC",       ph: "5.8 – 6.0", phLeft: 30, phWidth: 20, base100L: { brown: 800,  calcinit: 665, mag: 100, calChl: 0   } },
+    { w: "W4",  phase: "Swell",   ratio: "1.4 : 1",   defaultEc: 2.0, refEc: 2.0, targetRange: "2.0 – 2.2 EC", ph: "5.8 – 6.0", phLeft: 30, phWidth: 20, base100L: { brown: 900,  calcinit: 645, mag: 95,  calChl: 0   } },
+    { w: "W5",  phase: "Peak",    ratio: "1.6 : 1",   defaultEc: 2.2, refEc: 2.2, targetRange: "2.2 EC",       ph: "5.8 – 6.0", phLeft: 30, phWidth: 20, base100L: { brown: 995,  calcinit: 620, mag: 95,  calChl: 0   } },
+    { w: "W6",  phase: "Peak",    ratio: "1.8 : 1",   defaultEc: 2.2, refEc: 2.2, targetRange: "2.2 EC",       ph: "5.8 – 6.0", phLeft: 30, phWidth: 20, base100L: { brown: 1040, calcinit: 580, mag: 85,  calChl: 0   } },
+    { w: "W7",  phase: "Ripen",   ratio: "1.5 : 0.6", defaultEc: 1.8, refEc: 1.8, targetRange: "1.8 – 2.0 EC", ph: "6.0 – 6.2", phLeft: 50, phWidth: 20, base100L: { brown: 890,  calcinit: 355, mag: 90,  calChl: 120 } },
+    { w: "W8",  phase: "Ripen",   ratio: "1.5 : 0.5", defaultEc: 1.6, refEc: 1.6, targetRange: "1.6 – 1.8 EC", ph: "6.0 – 6.2", phLeft: 50, phWidth: 20, base100L: { brown: 810,  calcinit: 270, mag: 80,  calChl: 135 } },
+    { w: "W9",  phase: "Taper",   ratio: "1.2 : 0",   defaultEc: 1.4, refEc: 1.4, targetRange: "1.4 EC",       ph: "6.0 – 6.2", phLeft: 50, phWidth: 20, base100L: { brown: 675,  calcinit: 0,   mag: 85,  calChl: 280 } },
+    { w: "W10", phase: "Flush",   ratio: "0 : 0",     defaultEc: 0.0, refEc: 0.0, targetRange: "Base Water",   ph: "6.0 – 6.2", phLeft: 50, phWidth: 20, base100L: { brown: 0,    calcinit: 0,   mag: 0,   calChl: 0   } }
+  ];
+
+  const EC_WEIGHTS = { brown: 0.125, calcinit: 0.128, mag: 0.085, calChl: 0.155 };
+  const CYCLE_OPTIONS = [8, 9, 10, 11, 12];
+
+  let cycleWeeks = 10;
+  let activeSchedule = [];
+  let currentWeek = 0;
+  let checkedSteps = [];
+  let saveTimer = null;
+  let wakeLock = null;
+
+  const cycleSummaryEl = document.getElementById("cycleSummary");
+  const cyclePillsEl = document.getElementById("cyclePills");
+  const weekStripEl = document.getElementById("weekStrip");
+  const reservoirEl = document.getElementById("reservoir");
+  const baseEcEl = document.getElementById("baseEc");
+  const ecSliderEl = document.getElementById("ecSlider");
+  const ecDisplayEl = document.getElementById("ecDisplay");
+  const suggestedEcBtnEl = document.getElementById("suggestedEcBtn");
+  const ecWarningEl = document.getElementById("ecWarning");
+  const saveStatusEl = document.getElementById("saveStatus");
+
+  function buildScheduleForLength(totalWeeks) {
+    if (totalWeeks === 10) {
+      return BASE_SCHEDULE.map(item => ({ ...item }));
+    }
+    const list = [];
+    for (let i = 0; i < totalWeeks; i++) {
+      const mappedIdx = Math.round((i * (BASE_SCHEDULE.length - 1)) / (totalWeeks - 1));
+      const template = BASE_SCHEDULE[mappedIdx];
+      list.push({
+        ...template,
+        w: "W" + (i + 1)
+      });
+    }
+    return list;
+  }
+
+  function loadSavedState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      if (typeof data.cycleWeeks === "number" && CYCLE_OPTIONS.includes(data.cycleWeeks)) {
+        cycleWeeks = data.cycleWeeks;
+      }
+      activeSchedule = buildScheduleForLength(cycleWeeks);
+      if (typeof data.week === "number" && data.week >= 0 && data.week < activeSchedule.length) {
+        currentWeek = data.week;
+      }
+      if (typeof data.reservoir === "number" && data.reservoir > 0) {
+        reservoirEl.value = data.reservoir;
+      }
+      if (typeof data.baseEc === "number" && data.baseEc >= 0) {
+        baseEcEl.value = data.baseEc;
+      }
+      if (typeof data.targetEc === "number" && data.targetEc >= 0 && data.targetEc <= 2.8) {
+        ecSliderEl.value = data.targetEc;
+      }
+      if (Array.isArray(data.checkedSteps)) {
+        checkedSteps = data.checkedSteps;
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function saveState() {
+    try {
+      const state = {
+        cycleWeeks: cycleWeeks,
+        week: currentWeek,
+        reservoir: parseFloat(reservoirEl.value) || 100,
+        baseEc: parseFloat(baseEcEl.value) || 0,
+        targetEc: parseFloat(ecSliderEl.value) || 0,
+        checkedSteps: checkedSteps
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      saveStatusEl.textContent = "Saved to device";
+      saveStatusEl.classList.add("saved");
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        saveStatusEl.classList.remove("saved");
+      }, 1500);
+    } catch (e) {
+      // Ignore storage errors
+    }
+  }
+
+  function renderCycleButtons() {
+    cycleSummaryEl.textContent = `${cycleWeeks} Weeks · ${cycleWeeks * 7} Days`;
+    cyclePillsEl.innerHTML = "";
+    CYCLE_OPTIONS.forEach(len => {
+      const days = len * 7;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cycle-btn" + (len === cycleWeeks ? " active" : "");
+      btn.innerHTML = `<span class="c-wk">${len}W</span><span class="c-days">${days}d</span>`;
+      btn.addEventListener("click", () => {
+        if (cycleWeeks === len) return;
+        const prevProgress = activeSchedule.length > 1 ? currentWeek / (activeSchedule.length - 1) : 0;
+        cycleWeeks = len;
+        activeSchedule = buildScheduleForLength(cycleWeeks);
+        currentWeek = Math.min(activeSchedule.length - 1, Math.round(prevProgress * (activeSchedule.length - 1)));
+        renderCycleButtons();
+        renderWeekStrip();
+        selectWeek(currentWeek, true);
+      });
+      cyclePillsEl.appendChild(btn);
+    });
+  }
+
+  function renderWeekStrip() {
+    weekStripEl.innerHTML = "";
+    activeSchedule.forEach((item, idx) => {
+      const pill = document.createElement("div");
+      pill.className = "week-pill" + (idx === currentWeek ? " active" : "");
+      pill.innerHTML = `
+        <div class="w-num">${item.w}</div>
+        <div class="w-phase">${item.phase}</div>
+        <div class="w-ratio">${item.ratio}</div>
+      `;
+      pill.addEventListener("click", () => selectWeek(idx, true));
+      weekStripEl.appendChild(pill);
+    });
+  }
+
+  function selectWeek(idx, resetToChartEc) {
+    currentWeek = idx;
+    const wk = activeSchedule[currentWeek];
+    document.querySelectorAll(".week-pill").forEach((el, i) => {
+      el.classList.toggle("active", i === currentWeek);
+    });
+
+    const activePill = weekStripEl.children[currentWeek];
+    if (activePill) {
+      activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+
+    if (resetToChartEc) {
+      if (wk.refEc === 0) {
+        ecSliderEl.min = "0";
+        ecSliderEl.value = "0";
+      } else {
+        ecSliderEl.min = "0.4";
+        ecSliderEl.value = wk.defaultEc.toFixed(1);
+      }
+      checkedSteps = [];
+      applyCheckedSteps();
+    }
+
+    updateAll();
+    saveState();
+  }
+
+  function applyCheckedSteps() {
+    document.querySelectorAll(".step-item").forEach(item => {
+      const stepIdx = parseInt(item.getAttribute("data-step"), 10);
+      item.classList.toggle("done", checkedSteps.includes(stepIdx));
+    });
+  }
+
+  function updateAll() {
+    const wk = activeSchedule[currentWeek];
+    const litres = Math.max(0, parseFloat(reservoirEl.value) || 0);
+    const baseEc = Math.max(0, parseFloat(baseEcEl.value) || 0);
+    const isFlush = wk.refEc === 0;
+
+    ecSliderEl.disabled = isFlush;
+    if (isFlush) {
+      ecSliderEl.min = "0";
+      ecSliderEl.value = "0";
+    } else if (parseFloat(ecSliderEl.min) === 0) {
+      ecSliderEl.min = "0.4";
+      if (parseFloat(ecSliderEl.value) < 0.4) ecSliderEl.value = wk.defaultEc.toFixed(1);
+    }
+
+    const targetEc = isFlush ? baseEc : parseFloat(ecSliderEl.value);
+    ecDisplayEl.textContent = isFlush ? `${baseEc.toFixed(1)} EC` : `${targetEc.toFixed(1)} EC`;
+    suggestedEcBtnEl.textContent = `Chart: ${wk.targetRange}`;
+
+    // pH Bar
+    document.getElementById("outPh").textContent = wk.ph;
+    const phWindow = document.getElementById("phWindow");
+    phWindow.style.left = wk.phLeft + "%";
+    phWindow.style.width = wk.phWidth + "%";
+
+    // Calculate Stock Doses
+    const neededFeedEc = Math.max(0, targetEc - baseEc);
+    const showWarning = !isFlush && baseEc >= targetEc;
+    ecWarningEl.style.display = showWarning ? "block" : "none";
+
+    let scaleFactor = 0;
+    if (!isFlush && !showWarning && wk.refEc > 0) {
+      scaleFactor = neededFeedEc / wk.refEc;
+    }
+
+    const rateBrown = (wk.base100L.brown / 100) * scaleFactor;
+    const rateCalcinit = (wk.base100L.calcinit / 100) * scaleFactor;
+    const rateMag = (wk.base100L.mag / 100) * scaleFactor;
+    const rateCacl = (wk.base100L.calChl / 100) * scaleFactor;
+
+    const doseBrown = Math.round(rateBrown * litres);
+    const doseCalcinit = Math.round(rateCalcinit * litres);
+    const doseMag = Math.round(rateMag * litres);
+    const doseCacl = Math.round(rateCacl * litres);
+
+    updateCard("Brown", rateBrown, doseBrown, 12);
+    updateCard("Calcinit", rateCalcinit, doseCalcinit, 10);
+    updateCard("Mag", rateMag, doseMag, 2);
+    updateCard("Cacl", rateCacl, doseCacl, 4);
+
+    // Update Segmented EC Bar
+    const ecBrown = rateBrown * EC_WEIGHTS.brown;
+    const ecCalcinit = rateCalcinit * EC_WEIGHTS.calcinit;
+    const ecMag = rateMag * EC_WEIGHTS.mag;
+    const ecCacl = rateCacl * EC_WEIGHTS.calChl;
+    const totalEcSum = baseEc + ecBrown + ecCalcinit + ecMag + ecCacl;
+
+    if (totalEcSum > 0) {
+      document.getElementById("segBase").style.width = ((baseEc / totalEcSum) * 100).toFixed(1) + "%";
+      document.getElementById("segBrown").style.width = ((ecBrown / totalEcSum) * 100).toFixed(1) + "%";
+      document.getElementById("segCalcinit").style.width = ((ecCalcinit / totalEcSum) * 100).toFixed(1) + "%";
+      document.getElementById("segMag").style.width = ((ecMag / totalEcSum) * 100).toFixed(1) + "%";
+      document.getElementById("segCacl").style.width = ((ecCacl / totalEcSum) * 100).toFixed(1) + "%";
+    } else {
+      ["segBase", "segBrown", "segCalcinit", "segMag", "segCacl"].forEach(id => {
+        document.getElementById(id).style.width = "0%";
+      });
+    }
+
+    // Update Mixing Steps
+    document.getElementById("stepWater").textContent = `${litres} L`;
+    updateStepRow("RowBrown", "stepBrown", doseBrown);
+    updateStepRow("RowMag", "stepMag", doseMag);
+    updateStepRow("RowCacl", "stepCacl", doseCacl);
+    updateStepRow("RowCalcinit", "stepCalcinit", doseCalcinit);
+  }
+
+  function updateCard(key, rate, dose, maxRate) {
+    const card = document.getElementById("card" + key);
+    const rateEl = document.getElementById("rate" + key);
+    const outEl = document.getElementById("out" + key);
+    const fillEl = document.getElementById("fill" + key);
+
+    rateEl.textContent = rate.toFixed(2) + " mL/L";
+    outEl.textContent = dose + " mL";
+    card.classList.toggle("inactive", dose <= 0);
+
+    const pct = Math.min(100, Math.max(0, (rate / maxRate) * 100));
+    fillEl.style.height = (dose > 0 ? Math.max(12, pct) : 0) + "%";
+  }
+
+  function updateStepRow(rowId, doseId, dose) {
+    const row = document.getElementById("step" + rowId);
+    const doseEl = document.getElementById(doseId);
+    doseEl.textContent = dose + " mL";
+    row.classList.toggle("skipped", dose <= 0);
+  }
+
+  // Event Listeners
+  reservoirEl.addEventListener("input", () => { updateAll(); saveState(); });
+  baseEcEl.addEventListener("input", () => { updateAll(); saveState(); });
+  ecSliderEl.addEventListener("input", () => { updateAll(); saveState(); });
+
+  suggestedEcBtnEl.addEventListener("click", () => {
+    const wk = activeSchedule[currentWeek];
+    if (wk.refEc > 0) {
+      ecSliderEl.value = wk.defaultEc.toFixed(1);
+      updateAll();
+      saveState();
+    }
+  });
+
+  document.querySelectorAll(".step-item").forEach(item => {
+    item.addEventListener("click", () => {
+      const stepIdx = parseInt(item.getAttribute("data-step"), 10);
+      if (checkedSteps.includes(stepIdx)) {
+        checkedSteps = checkedSteps.filter(s => s !== stepIdx);
+      } else {
+        checkedSteps.push(stepIdx);
+      }
+      applyCheckedSteps();
+      saveState();
+    });
+  });
+
+  document.getElementById("resetStepsBtn").addEventListener("click", () => {
+    checkedSteps = [];
+    applyCheckedSteps();
+    saveState();
+  });
+
+  // Screen Wake Lock
+  const wakeBtn = document.getElementById("wakeBtn");
+  const wakeLabel = document.getElementById("wakeLabel");
+
+  wakeBtn.addEventListener("click", async () => {
+    if (!("wakeLock" in navigator)) {
+      wakeLabel.textContent = "Wake Lock Unsupported";
+      return;
+    }
+    try {
+      if (wakeLock === null) {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeBtn.classList.add("active");
+        wakeLabel.textContent = "Screen Awake: On";
+        wakeLock.addEventListener("release", () => {
+          wakeLock = null;
+          wakeBtn.classList.remove("active");
+          wakeLabel.textContent = "Screen Awake: Off";
+        });
+      } else {
+        await wakeLock.release();
+        wakeLock = null;
+      }
+    } catch (err) {
+      wakeLabel.textContent = "Screen Awake: Off";
+    }
+  });
+
+  // Init
+  const hadSave = loadSavedState();
+  if (!hadSave) {
+    activeSchedule = buildScheduleForLength(cycleWeeks);
+  }
+  renderCycleButtons();
+  renderWeekStrip();
+  applyCheckedSteps();
+  updateAll();
+</script>
+</body>
+</html>
